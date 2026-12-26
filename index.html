@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imkon: talabalar uchun imkoniyatlar</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f5f6fb; color: #1c2033; }
+  header { background: #2b3a8c; color: #fff; padding: 32px 16px; text-align: center; }
+  header h1 { margin: 0 0 8px; }
+  header p { margin: 0; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  input, select { font: inherit; padding: 10px; border: 1px solid #c8cce0; border-radius: 8px; background: #fff; }
+  input { flex: 1 1 220px; }
+  article { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px #0001; }
+  article.closed { opacity: .55; }
+  article h2 { margin: 8px 0; font-size: 1.15rem; }
+  .tag { background: #e7e9fb; color: #2b3a8c; border-radius: 99px; padding: 3px 10px; font-size: .8rem; }
+  .meta { color: #5b607a; font-size: .85rem; }
+  a { color: #2b3a8c; font-weight: 600; }
+  .panel { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 10px #2b3a8c22; }
+  .panel h2 { margin-top: 0; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  label { display: grid; gap: 4px; font-size: .85rem; }
+  button { font: inherit; font-weight: 600; background: #2b3a8c; color: #fff; border: 0; border-radius: 8px; padding: 12px; cursor: pointer; }
+  form button { grid-column: 1 / -1; }
+  #advice h3 { margin-bottom: 6px; }
+  #advice li { margin-bottom: 6px; }
+  #advice li label { display: flex; gap: 8px; align-items: flex-start; font-size: 1rem; }
+  input[type=checkbox] { flex: 0 0 auto; margin-top: 4px; }
+  textarea { width: 100%; min-height: 120px; font: inherit; font-size: .85rem; margin-top: 8px; }
+  footer { text-align: center; padding: 24px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Imkon</h1>
+  <p>Talabalar uchun grantlar, amaliyot va ish e'lonlari</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Shaxsiy maslahatchi</h2>
+    <p class="meta">Javob bering, sizga mos imkoniyat va reja chiqadi. Ma'lumot faqat brauzeringizda qoladi.</p>
+    <form id="profile">
+      <label>Kurs
+        <select name="course"><option>1</option><option>2</option><option selected>3</option><option>4</option></select>
+      </label>
+      <label>Yo'nalish
+        <select name="field"><option value="it">IT</option><option value="econ">Iqtisod va moliya</option><option value="other">Boshqa</option></select>
+      </label>
+      <label>Ingliz tili
+        <select name="english"><option value="low">Boshlang'ich (A1-A2)</option><option value="mid">O'rta (B1)</option><option value="high">Yuqori (B2+)</option></select>
+      </label>
+      <label>Yapon tili
+        <select name="japanese"><option value="">O'rganmayman</option><option>N5</option><option>N4</option><option>N3</option><option>N2</option><option>N1</option></select>
+      </label>
+      <label>Maqsad
+        <select name="goal"><option value="internship">Amaliyot topish</option><option value="job">Ishga kirish</option><option value="abroad">Xorijda o'qish</option><option value="grant">Stipendiya olish</option></select>
+      </label>
+      <label>Haftada bo'sh vaqt (soat)
+        <input name="hours" type="number" min="3" max="40" value="10" required>
+      </label>
+      <button>Reja tuzish</button>
+    </form>
+    <div id="advice" aria-live="polite"></div>
+  </section>
+  <h2>Barcha e'lonlar</h2>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Qidirish..." aria-label="Qidirish">
+    <select id="type" aria-label="Turi">
+      <option value="">Barcha turlar</option>
+      <option value="grant">Grant va stipendiya</option>
+      <option value="internship">Amaliyot</option>
+      <option value="ish">Ish</option>
+    </select>
+    <select id="jlpt" aria-label="Yapon tili darajasi" hidden>
+      <option value="">Barcha darajalar</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</main>
+<footer class="meta">Ariza berishdan oldin muddat va talablarni rasmiy manbadan tekshiring.</footer>
+
+<script>
+// Yangi e'lon qo'shish uchun bitta { ... } blokini nusxalab, ma'lumotini o'zgartiring.
+// type: "grant", "internship" yoki "ish"
+// deadline: "YYYY-MM-DD", noma'lum bo'lsa ""
+// jlpt: "N5".."N1", yapon tili talab qilinmasa ""
+const LISTINGS = [
+  {
+    title: "Stipendium Hungaricum 2027/2028",
+    type: "grant",
+    deadline: "2027-02-01",
+    jlpt: "",
+    description: "Vengriyada bakalavriat, magistratura yoki PhD uchun davlat granti. Rasmiy sayt 2027-yil 4-yanvargacha vaqtincha yopiq.",
+    link: "https://stipendiumhungaricum.hu/",
+    checked: "2026-12-26",
+    goals: ["abroad"],
+    fields: [],
+    note: "Magistratura uchun bakalavr diplomi kerak bo'ladi. Talablarni rasmiy e'londan tekshiring."
+  },
+  {
+    title: "Markaziy bank stipendiyasi",
+    type: "grant",
+    deadline: "",
+    jlpt: "",
+    description: "Bank ishi, moliya, iqtisodiyot va IT talabalari uchun. Haftasiga 15 soatgacha amaliyot imkoniyati bor.",
+    link: "https://cbu.uz/uz/about/vacancies/scholarship/",
+    checked: "2026-12-26",
+    goals: ["grant", "internship"],
+    fields: ["it", "econ"],
+    note: "Universitetingiz dasturga kirishini tekshiring."
+  },
+  {
+    title: "Milliy statistika qo'mitasi stipendiyasi",
+    type: "grant",
+    deadline: "",
+    jlpt: "",
+    description: "Tanlov asosida beriladi, amaliyot bilan. Nizomga ko'ra tanlov sentabrda o'tadi.",
+    link: "https://stat.uz/img/news/ms_stipendiyasi_nizomi_16_01_2026_lotin_p98263.pdf",
+    checked: "2026-12-26",
+    goals: ["grant", "internship"],
+    fields: ["it", "econ"],
+    note: "Qaysi yo'nalish va OTMlar qatnashishini nizomdan tekshiring."
+  }
+];
+</script>
+<script>
+  const search = document.getElementById("search");
+  const type = document.getElementById("type");
+  const jlpt = document.getElementById("jlpt");
+  const list = document.getElementById("list");
+  const TYPE_NAMES = { grant: "Grant", internship: "Amaliyot", ish: "Ish" };
+
+  // Yapon tili filtri faqat darajali e'lon bo'lsa ko'rinadi
+  const levels = [...new Set(LISTINGS.map(item => item.jlpt).filter(Boolean))].sort();
+  levels.forEach(level => jlpt.add(new Option(level, level)));
+  jlpt.hidden = levels.length === 0;
+
+  function isClosed(item) {
+    return item.deadline !== "" && new Date(item.deadline + "T23:59:59") < new Date();
+  }
+
+  function addText(parent, tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    parent.appendChild(element);
+    return element;
+  }
+
+  function show() {
+    const query = search.value.trim().toLowerCase();
+    const results = LISTINGS
+      .filter(item => (item.title + " " + item.description).toLowerCase().includes(query))
+      .filter(item => !type.value || item.type === type.value)
+      .filter(item => !jlpt.value || item.jlpt === jlpt.value)
+      // Ochiq e'lonlar oldin, yaqin muddatlisi birinchi
+      .sort((a, b) => isClosed(a) - isClosed(b) || (a.deadline || "9999").localeCompare(b.deadline || "9999"));
+
+    list.replaceChildren();
+    if (results.length === 0) {
+      addText(list, "p", "Hozircha e'lon topilmadi.");
+      return;
+    }
+
+    results.forEach(item => {
+      const card = document.createElement("article");
+      if (isClosed(item)) card.className = "closed";
+      addText(card, "span", TYPE_NAMES[item.type], "tag");
+      addText(card, "h2", item.title);
+      addText(card, "p", item.description);
+      const deadline = item.deadline
+        ? (isClosed(item) ? "Yopilgan: " : "Muddat: ") + item.deadline
+        : "Muddatni manbadan tekshiring";
+      addText(card, "p", deadline + " · Tekshirilgan: " + item.checked, "meta");
+      const link = addText(card, "a", "Rasmiy manba →");
+      link.href = item.link;
+      link.target = "_blank";
+      link.rel = "noopener";
+      list.appendChild(card);
+    });
+  }
+
+  // ---------- Shaxsiy maslahatchi ----------
+  const STEPS = {
+    internship: [
+      "1 bet CV va GitHub profilini tayyorlang",
+      "2 ta kichik loyiha qilib, README yozing",
+      "LinkedIn profilini to'ldiring",
+      "10 ta kompaniya ro'yxatini tuzing",
+      "Har hafta 3 ta joyga ariza yuboring",
+      "Suhbat savollarini ovoz chiqarib mashq qiling"],
+    job: [
+      "Bitta yo'nalishni tanlang (web, mobil, data yoki QA)",
+      "Shu yo'nalishda 3 ta loyiha qiling",
+      "10 ta vakansiyani o'qib, takrorlanadigan talablarni yozing",
+      "CV va LinkedIn profilini tayyorlang",
+      "Har hafta 5 ta mos vakansiyaga ariza yuboring",
+      "Texnik suhbatga tayyorlaning"],
+    abroad: [
+      "3 ta dastur va ularning talablarini jadvalga yozing",
+      "Til sertifikati sanasini belgilang",
+      "Transkript va pasportni tayyorlang",
+      "2 ta o'qituvchidan tavsiyanoma so'rang",
+      "Motivatsion xat yozib, kimgadir o'qiting",
+      "Arizani muddatdan 1 hafta oldin yuboring"],
+    grant: [
+      "Dekanatdan stipendiya mezonlarini so'rang",
+      "GPA va yutuqlaringizni hisoblang",
+      "Ilmiy rahbar toping",
+      "Bitta tezis yozib, konferensiyaga yuboring",
+      "Sertifikatlarni bitta papkaga yig'ing",
+      "E'lon chiqishi bilan hujjat topshiring"]
+  };
+
+  const profile = document.getElementById("profile");
+  const advice = document.getElementById("advice");
+
+  function load(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  function matches(p) {
+    return LISTINGS.filter(item =>
+      !isClosed(item) &&
+      (item.goals || []).includes(p.goal) &&
+      (!item.fields || item.fields.length === 0 || item.fields.includes(p.field)));
+  }
+
+  function skillTips(p) {
+    const hours = Number(p.hours);
+    const tips = [];
+    const main = Math.round(hours * 0.5);
+    const language = Math.round(hours * 0.3);
+    tips.push("Haftalik taqsimot: asosiy soha " + main + " soat, til " + language + " soat, ariza va loyiha " + (hours - main - language) + " soat.");
+    if (p.english !== "high") tips.push("Ingliz tilini B2 darajaga olib chiqing: ko'p dastur va vakansiyalar buni so'raydi.");
+    if (["N3", "N2", "N1"].includes(p.japanese)) tips.push("Yapon tili " + p.japanese + " sizning ustunligingiz: CVda ko'rsating va yapon kompaniyalarini ham qidiring.");
+    if (p.field === "it") tips.push("Kodni muntazam yozing va GitHubga joylang.");
+    if (Number(p.course) >= 3) tips.push("Yuqori kursdasiz: arizalarni keyinga qoldirmang.");
+    return tips;
+  }
+
+  function showAdvice(p) {
+    advice.replaceChildren();
+    const found = matches(p);
+    addText(advice, "h3", "Sizga mos bo'lishi mumkin");
+    if (found.length === 0) addText(advice, "p", "Bazada hozircha mos ochiq e'lon yo'q. Rejani boshlang va yangi e'lonlarni kuzating.");
+    found.forEach(item => {
+      const row = addText(advice, "p", "");
+      const link = addText(row, "a", item.title);
+      link.href = item.link;
+      link.target = "_blank";
+      link.rel = "noopener";
+      addText(row, "span", ". " + (item.note || "Talablarni manbadan tekshiring."));
+    });
+
+    addText(advice, "h3", "Sizga maslahat");
+    const tipList = addText(advice, "ul", "");
+    skillTips(p).forEach(tip => addText(tipList, "li", tip));
+
+    addText(advice, "h3", "6 oylik reja");
+    const done = load("imkon-done", {});
+    const planList = addText(advice, "ol", "");
+    STEPS[p.goal].forEach((step, index) => {
+      const label = addText(addText(planList, "li", ""), "label", "");
+      const box = addText(label, "input", "");
+      const key = p.goal + index;
+      box.type = "checkbox";
+      box.checked = Boolean(done[key]);
+      box.addEventListener("change", () => { done[key] = box.checked; save("imkon-done", done); });
+      addText(label, "span", (index + 1) + "-oy: " + step);
+    });
+
+    const goalName = profile.goal.selectedOptions[0].text;
+    const prompt = "Men " + p.course + "-kurs talabasiman. Yo'nalish: " + profile.field.selectedOptions[0].text +
+      ". Ingliz tili: " + profile.english.selectedOptions[0].text + ". Yapon tili: " + (p.japanese || "yo'q") +
+      ". Maqsadim: " + goalName + ". Haftada " + p.hours + " soatim bor. Menga ustoz bo'lib, haftalik aniq reja tuz. " +
+      "E'lon va muddatlarni o'ylab topma, rasmiy manbani ko'rsat.";
+    addText(advice, "h3", "AI bilan davom ettirish");
+    const button = addText(advice, "button", "Savolni nusxalash");
+    button.type = "button";
+    const area = addText(advice, "textarea", "");
+    area.value = prompt;
+    area.readOnly = true;
+    button.addEventListener("click", async () => {
+      area.select();
+      try { await navigator.clipboard.writeText(prompt); button.textContent = "Nusxalandi. AI chatiga joylang."; }
+      catch (e) { button.textContent = "Matn belgilandi, o'zingiz nusxalang"; }
+    });
+  }
+
+  profile.addEventListener("submit", event => {
+    event.preventDefault();
+    const p = Object.fromEntries(new FormData(profile));
+    save("imkon-profile", p);
+    showAdvice(p);
+  });
+
+  const saved = load("imkon-profile", null);
+  if (saved) {
+    Object.entries(saved).forEach(([name, value]) => { if (profile[name]) profile[name].value = value; });
+    showAdvice(saved);
+  }
+
+  [search, type, jlpt].forEach(control => control.addEventListener("input", show));
+  show();
+</script>
+</body>
+</html>
